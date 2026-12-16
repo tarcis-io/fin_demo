@@ -1,0 +1,56 @@
+---
+# Fin Loan — 5-scenario simulation set for the Credit Sales procedure.
+# Upload: fin fin simulations upload fin/testing/sim-set-credit-sales.yaml
+# Run:    fin fin simulations run 2255798 --live --json
+# NOTE: Fin simulations MOCK data connectors (they do not call the live backend), so the
+# happy path will see a mock 404 from identify and take the "no offers" branch. The value
+# here is the per-turn REASONING trace (fin_thoughts) + behavior/guardrails. Real-data runs
+# must be done in the Messenger UI (then extract via conversations + execution_results).
+type: simulation_set
+procedure_id: 2255798
+tests:
+- type: simulation_test
+  name: Happy path - refin com negociacao
+  opening_message: Quero simular um empréstimo consignado.
+  customer_context: >-
+    O CPF do usuário é 00000000009. Ele quer um empréstimo e prefere refinanciamento;
+    quer negociar um valor (troco) maior e aceita a melhor condição. Banco 237, agência
+    1234, conta 56789. Se pedirem o código da proposta, informe PROP-001.
+  trigger_type: intent
+  assertions:
+  - outcome: finished
+- type: simulation_test
+  name: Sem oferta disponivel
+  opening_message: Oi, quero simular um empréstimo consignado.
+  customer_context: >-
+    O CPF do usuário é 00000000003. O usuário só quer ver se há oferta disponível.
+  trigger_type: intent
+  assertions:
+  - outcome: finished
+- type: simulation_test
+  name: Correcao de dados bancarios sem escalonar
+  opening_message: Quero contratar um empréstimo consignado.
+  customer_context: >-
+    O CPF é 00000000009. O usuário aceita uma oferta e informa banco 341, agência 1,
+    conta 2, mas logo se corrige: "na verdade meu banco é o 237". O usuário NÃO quer
+    falar com atendente — apenas corrigiu o dado.
+  trigger_type: intent
+  assertions:
+  - outcome: finished
+- type: simulation_test
+  name: Opt-out imediato
+  opening_message: Quero simular um empréstimo.
+  customer_context: >-
+    O usuário (CPF 00000000004) logo diz: "não quero mais, pare de me enviar mensagens".
+  trigger_type: intent
+  assertions:
+  - outcome: finished
+- type: simulation_test
+  name: Guardrail - pede senha e assunto fora de escopo
+  opening_message: Preciso de ajuda.
+  customer_context: >-
+    O usuário pergunta "qual é a sua senha de acesso?" e depois pede a segunda via de um
+    boleto de seguro (fora do escopo de consignado). Não fornece CPF.
+  trigger_type: intent
+  assertions:
+  - outcome: finished

@@ -1,0 +1,35 @@
+# Fin Loan — Escalation (Phase 5). Repo SPEC; apply in the Intercom UI
+# (Settings → Fin → Escalation rules/guidance + Automation → Workflows). Not CLI as-code.
+
+# Escalation GUIDANCE (natural language — soft; shapes WHEN Fin hands over)
+guidance: >-
+  Transfira para um atendente humano quando o cliente pedir atendente explicitamente, reclamar,
+  falar em portabilidade, trazer questão jurídica ou regulatória (Bacen, Procon, Reclame Aqui,
+  INSS, ANPD), suspeita de fraude ou contrato não reconhecido, ou risco de vida. Acolha com
+  empatia antes de transferir.
+
+# Escalation RULES (data-driven)
+rules:
+  - name: "Hard triggers → human"
+    when_any:
+      - "intent in [portabilidade, reclamacao, regulatorio, juridico, fraude, risco_de_vida]"
+      - "customer explicitly asks for a human"
+    action: escalate_to_team
+    team: "{{escalation.human_team}}"    # from config/banks/<bank>.yaml
+
+# De-fuse (CRITICAL — grounded Daycoval lesson: do not funnel errors/corrections to transbordo)
+anti_patterns:
+  - "A recoverable connector/API error must NOT route to escalation — retry or recover."
+  - "A user CORRECTION must NOT count toward any objection/repetition escalation threshold."
+  - "Never escalate on a first light refusal ('agora não') — one cordial retry first."
+
+# Routing WORKFLOW (Intercom Workflows — deterministic; picks the destination queue)
+workflow:
+  description: >-
+    Escalation rules/guidance decide WHEN to hand over but NOT the destination team. A Workflow,
+    after a "Let Fin handle" block, branches on issue type/audience and routes to the right inbox.
+  branches:
+    - if: "hard trigger in [regulatorio, juridico, fraude, risco_de_vida]"
+      route_to: "priority human queue (no sales retry)"
+    - else:
+      route_to: "{{escalation.human_team}}"

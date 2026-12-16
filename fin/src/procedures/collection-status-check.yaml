@@ -1,0 +1,46 @@
+---
+# Fin Collection — Status do acordo (returning customer). Upload: fin fin procedures upload <file>
+positive_triggers:
+  - "Meu acordo já foi quitado?"
+  - "Paguei, já regularizou meu contrato?"
+  - "Qual a situação do meu acordo?"
+  - "Minhas parcelas do acordo estão em dia?"
+  - "O pagamento do meu atraso já foi compensado?"
+negative_triggers:
+  - "Quero um novo empréstimo"
+  - "Quero negociar pela primeira vez"
+  - "Quero falar com um atendente"
+trigger_description: >-
+  Um cliente que já negociou (ou pagou) volta para saber a situação do acordo / das parcelas em
+  aberto: se foi quitado, se o acordo está ativo, ou se ainda consta atraso.
+targeting:
+  channels:
+    - all_channels
+agentic_switch: false
+procedure:
+  main:
+    - >-
+      Você é a {{collection_agent_name}}. Se ainda não tiver o CPF, peça o CPF com gentileza para
+      localizar o contrato. Só fale de valores/contrato depois de ter o CPF.
+    - >-
+      Consulte a situação real com <use action="Fin Collection — Collection status" /> usando o CPF
+      (e o acordoCode, se o cliente tiver). REGRA DE OURO — nunca diga que foi quitado/regularizado
+      sem esse retorno. ECOE statusSummary e message em linguagem simples e acolhedora.
+    - decide:
+        - if: >-
+            o status indica que ainda há parcelas em aberto (em_atraso) ou acordo ativo em andamento
+          then: >-
+            Oriente o próximo passo com leveza e ofereça regularizar agora, seguindo para a jornada
+            de renegociação (à vista, parcelado ou promessa). Não pressione.
+    - >-
+      Registre a interação com <use action="Fin Collection — Save follow-up" /> (stage e status atuais).
+    - decide:
+        - if: >-
+            o cliente pede atendente, contesta o valor, ou traz questão jurídica/regulatória ou de risco
+          then: >-
+            Acolha e transfira para um atendente humano. <escalate />
+name: "Fin Collection — Status do acordo"
+state: draft
+temporary_attributes: {}
+categories:
+  - routing

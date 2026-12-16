@@ -1,0 +1,53 @@
+---
+id: 2242981
+title: Fin Messenger
+targeting:
+  channels:
+  - web
+  audience: everyone
+paths:
+  welcome:
+  - type: chat_message
+    text: Oi! Você está falando com a {{app.operator.name}}, assistente virtual. Posso
+      te ajudar a simular e contratar seu empréstimo consignado. Como posso ajudar?
+  - type: reply_buttons
+    allow_text_input: true
+    on_text_input: path_1
+  path_1:
+  - type: fin
+    settings:
+      use_ai_answers: true
+      use_custom_answers: true
+      bot_mode: looping
+      confirm_resolution: false
+      pre_handover_answer: true
+      use_fin_inactivity_settings: false
+      inactivity_timer: 300
+      auto_close_with_answer: true
+      auto_close_no_answer: false
+      auto_close_no_question: true
+      auto_close_follow_up_messages:
+      - delay_in_minutes: 5
+        blocks:
+        - type: paragraph
+          text: Ainda está por aí? Posso continuar com a simulação do seu empréstimo
+            consignado quando quiser.
+      - delay_in_minutes: 15
+        blocks:
+        - type: paragraph
+          text: Se quiser retomar, é só me chamar — sigo à disposição para te ajudar
+            com o seu consignado.
+      csat_enabled_for_hard_resolution: false
+      csat_enabled_for_soft_resolution: false
+      use_csat_custom_message: false
+      follow_up_type: follow_up
+      email_follow_up_type: follow_up
+      fin_silent_when_cc_recipient: false
+      fin_reply_to_sender_only: false
+    on_no_answer: path_2
+  path_2:
+  - type: chat_message
+    text: Vou te encaminhar para um atendente humano. É só um instante.
+path_titles:
+  welcome: Welcome
+trigger_type: inbound

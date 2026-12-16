@@ -1,0 +1,247 @@
+# Fin Loan — data connector specs (source of truth for the Intercom UI config)
+#
+# Reality: `fin fin data-connectors create --name "<name>"` only creates a NAMED DRAFT and
+# returns a web_url; the request (URL/method/body), inputs, outputs, and AUTH are finished
+# in the Intercom UI. These specs are the blueprint for that UI step (and the portable record).
+#
+# URL base: {{salesforce.base_url}} MUST resolve to the backend org WhatsAppSF
+#   (https://trailsignup-2bece91ce034db.my.salesforce.com). If the workspace's Salesforce
+#   connection points at a different org, either (a) use the absolute WhatsAppSF URL, or
+#   (b) add a Salesforce OAuth connection to WhatsAppSF and use its base_url/token. See README.
+# Auth: attach the Salesforce OAuth connection token (as the existing case connectors do:
+#   bypass_authentication=true, token_ids=[<sf connection token>]). No manual tokens.
+# After EVERY connector call, add a Condition step on `error.code` (Fin best practice).
+
+connectors:
+  - name: "Fin Loan — Identify customer"
+    operation: identify
+    method: POST
+    url: "{{salesforce.base_url}}/services/apexrest/finloan/v1/identify"
+    headers: [{ name: Content-Type, value: application/json }]
+    body: '{ "cpf": "{{cpf}}" }'
+    inputs:
+      - { name: cpf, type: string, required: true, description: "Customer CPF; any value accepted incl 000000000000." }
+    outputs:
+      - { path: isValidCPF, type: boolean }
+      - { path: name, type: string }
+      - { path: lastDigits, type: string }
+      - { path: availableProducts, type: list }
+      - { path: eligibility.margem, type: boolean }
+      - { path: eligibility.refin, type: boolean }
+      - { path: eligibility.saque, type: boolean }
+
+  - name: "Fin Loan — Simulate offers"
+    operation: simulate
+    method: POST
+    url: "{{salesforce.base_url}}/services/apexrest/finloan/v1/simulate"
+    headers: [{ name: Content-Type, value: application/json }]
+    body: '{ "cpf": "{{cpf}}" }'
+    inputs:
+      - { name: cpf, type: string, required: true, description: "Customer CPF." }
+      - { name: products, type: list, required: false, description: "Optional product filter (margem/refin/saque)." }
+    outputs:
+      - { path: status, type: string }                 # fresh | sem_oferta
+      - { path: offersOutcome, type: string }           # OK | SEM_OFERTA
+      - { path: refinLadderAvailable, type: boolean }
+      - { path: "offers[*].product", type: string }
+      - { path: "offers[*].amount", type: string }
+      - { path: "offers[*].installment", type: string }
+      - { path: "offers[*].term", type: integer }
+      - { path: "offers[*].monthlyRate", type: string }
+      - { path: "offers[*].proposalCode", type: string }
+
+  - name: "Fin Loan — Negotiate refin ladder"
+    operation: negotiate
+    method: POST
+    url: "{{salesforce.base_url}}/services/apexrest/finloan/v1/negotiate"
+    headers: [{ name: Content-Type, value: application/json }]
+    body: '{ "cpf": "{{cpf}}", "stepIndex": {{stepIndex}} }'
+    inputs:
+      - { name: cpf, type: string, required: true, description: "Customer CPF." }
+      - { name: stepIndex, type: integer, required: false, description: "Current ladder step (default -1); server returns the next." }
+    outputs:
+      - { path: status, type: string }                 # sent | top | no_ladder
+      - { path: stepIndex, type: integer }
+      - { path: currentTroco, type: string }
+      - { path: currentInstallment, type: string }
+      - { path: noMore, type: boolean }
+
+  - name: "Fin Loan — Save bank data"
+    operation: bank-data
+    method: POST
+    url: "{{salesforce.base_url}}/services/apexrest/finloan/v1/bank-data"
+    headers: [{ name: Content-Type, value: application/json }]
+    body: '{ "cpf": "{{cpf}}", "bankCode": "{{bankCode}}", "agency": "{{agency}}", "account": "{{account}}", "accountType": "{{accountType}}" }'
+    inputs:
+      - { name: cpf, type: string, required: true }
+      - { name: bankCode, type: string, required: true }
+      - { name: agency, type: string, required: true }
+      - { name: account, type: string, required: true }
+      - { name: accountType, type: string, required: false }
+    outputs:
+      - { path: success, type: boolean }
+      - { path: hasRegistration, type: boolean }
+      - { path: accountMasked, type: string }
+
+  - name: "Fin Loan — Arm formalization"
+    operation: formalize
+    method: POST
+    url: "{{salesforce.base_url}}/services/apexrest/finloan/v1/formalize"
+    headers: [{ name: Content-Type, value: application/json }]
+    body: '{ "cpf": "{{cpf}}", "product": "{{product}}" }'
+    inputs:
+      - { name: cpf, type: string, required: true }
+      - { name: product, type: string, required: false, description: "margem/refin/saque/todos (default todos)." }
+    outputs:
+      - { path: ok, type: boolean }
+      - { path: outcome, type: string }
+      - { path: link, type: string }
+      - { path: customerMessage, type: string }
+      - { path: linkCount, type: integer }
+
+  - name: "Fin Loan — Proposal status"
+    operation: status
+    method: POST
+    url: "{{salesforce.base_url}}/services/apexrest/finloan/v1/status"
+    headers: [{ name: Content-Type, value: application/json }]
+    body: '{ "cpf": "{{cpf}}", "proposalCode": "{{proposalCode}}" }'
+    inputs:
+      - { name: cpf, type: string, required: true }
+      - { name: proposalCode, type: string, required: true }
+    outputs:
+      - { path: status, type: string }                 # em_analise | em_formalizacao | assinado | pago
+      - { path: statusSummary, type: string }
+      - { path: message, type: string }
+      - { path: proposalCode, type: string }
+
+  - name: "Fin Loan — Save follow-up"
+    operation: followup
+    method: POST
+    url: "{{salesforce.base_url}}/services/apexrest/finloan/v1/followup"
+    headers: [{ name: Content-Type, value: application/json }]
+    body: '{ "cpf": "{{cpf}}", "stage": "{{stage}}", "status": "{{status}}" }'
+    inputs:
+      - { name: cpf, type: string, required: true }
+      - { name: stage, type: string, required: false }
+      - { name: status, type: string, required: false, description: "e.g. ativo/optout/convertido." }
+    outputs:
+      - { path: saved, type: boolean }
+      - { path: stage, type: string }
+      - { path: status, type: string }
+
+  # ── Collection / renegotiation funnel (same finloan/v1 backend) ───────────
+
+  - name: "Fin Collection — Debt status"
+    operation: debt-status
+    method: POST
+    url: "{{salesforce.base_url}}/services/apexrest/finloan/v1/debt-status"
+    headers: [{ name: Content-Type, value: application/json }]
+    body: '{ "cpf": "{{cpf}}" }'
+    inputs:
+      - { name: cpf, type: string, required: true, description: "Customer CPF; any value accepted." }
+    outputs:
+      - { path: hasDebt, type: boolean }
+      - { path: name, type: string }
+      - { path: overdueInstallments, type: integer }
+      - { path: installmentValue, type: string }
+      - { path: originalAmount, type: string }
+      - { path: chargesAmount, type: string }
+      - { path: currentAmount, type: string }
+      - { path: daysLate, type: integer }
+      - { path: lastDueDate, type: string }
+      - { path: contractCode, type: string }
+
+  - name: "Fin Collection — Simulate settlement"
+    operation: simulate-settlement
+    method: POST
+    url: "{{salesforce.base_url}}/services/apexrest/finloan/v1/simulate-settlement"
+    headers: [{ name: Content-Type, value: application/json }]
+    body: '{ "cpf": "{{cpf}}" }'
+    inputs:
+      - { name: cpf, type: string, required: true, description: "Customer CPF." }
+    outputs:
+      - { path: outcome, type: string }                 # OK | SEM_DEBITO
+      - { path: currentAmount, type: string }
+      - { path: discountPercent, type: integer }
+      - { path: discountAmount, type: string }
+      - { path: settlementAmount, type: string }
+      - { path: validUntil, type: string }
+      - { path: "paymentArtifact.type", type: string }
+      - { path: "paymentArtifact.pixCopiaECola", type: string }
+      - { path: "paymentArtifact.link", type: string }
+
+  - name: "Fin Collection — Negotiate acordo"
+    operation: negotiate-acordo
+    method: POST
+    url: "{{salesforce.base_url}}/services/apexrest/finloan/v1/negotiate-acordo"
+    headers: [{ name: Content-Type, value: application/json }]
+    body: '{ "cpf": "{{cpf}}", "stepIndex": {{stepIndex}} }'
+    inputs:
+      - { name: cpf, type: string, required: true, description: "Customer CPF." }
+      - { name: stepIndex, type: integer, required: false, description: "Current acordo step (default -1); server returns the next, conceding." }
+    outputs:
+      - { path: status, type: string }                  # sent | top | no_acordo
+      - { path: stepIndex, type: integer }
+      - { path: entrada, type: string }
+      - { path: numParcelas, type: integer }
+      - { path: valorParcela, type: string }
+      - { path: totalAcordo, type: string }
+      - { path: discountPercent, type: integer }
+      - { path: noMore, type: boolean }
+
+  - name: "Fin Collection — Formalize acordo"
+    operation: formalize-acordo
+    method: POST
+    url: "{{salesforce.base_url}}/services/apexrest/finloan/v1/formalize-acordo"
+    headers: [{ name: Content-Type, value: application/json }]
+    body: '{ "cpf": "{{cpf}}", "option": "{{option}}", "stepIndex": "{{stepIndex}}", "promiseDate": "{{promiseDate}}" }'
+    inputs:
+      - { name: cpf, type: string, required: true }
+      - { name: option, type: string, required: true, description: "avista | parcelado | promessa." }
+      - { name: stepIndex, type: integer, required: false, description: "Chosen acordo step (parcelado)." }
+      - { name: promiseDate, type: string, required: false, description: "Promise-to-pay date (promessa)." }
+    outputs:
+      - { path: ok, type: boolean }
+      - { path: outcome, type: string }                 # OK | PROMESSA | SEM_DEBITO
+      - { path: option, type: string }
+      - { path: acordoCode, type: string }
+      - { path: promiseId, type: string }
+      - { path: promiseDate, type: string }
+      - { path: settlementAmount, type: string }
+      - { path: discountPercent, type: integer }
+      - { path: "plan.numParcelas", type: integer }
+      - { path: "plan.valorParcela", type: string }
+      - { path: "plan.entrada", type: string }
+      - { path: "paymentArtifact.type", type: string }
+      - { path: "paymentArtifact.link", type: string }
+      - { path: customerMessage, type: string }
+
+  - name: "Fin Collection — Collection status"
+    operation: collection-status
+    method: POST
+    url: "{{salesforce.base_url}}/services/apexrest/finloan/v1/collection-status"
+    headers: [{ name: Content-Type, value: application/json }]
+    body: '{ "cpf": "{{cpf}}", "acordoCode": "{{acordoCode}}" }'
+    inputs:
+      - { name: cpf, type: string, required: true }
+      - { name: acordoCode, type: string, required: false, description: "Acordo/promise reference (optional)." }
+    outputs:
+      - { path: status, type: string }                  # em_dia | em_atraso | acordo_ativo | acordo_quitado | promessa_registrada
+      - { path: statusSummary, type: string }
+      - { path: message, type: string }
+      - { path: acordoCode, type: string }
+
+  - name: "Fin Collection — Save follow-up"
+    operation: collection-followup
+    method: POST
+    url: "{{salesforce.base_url}}/services/apexrest/finloan/v1/collection-followup"
+    headers: [{ name: Content-Type, value: application/json }]
+    body: '{ "cpf": "{{cpf}}", "stage": "{{stage}}", "status": "{{status}}" }'
+    inputs:
+      - { name: cpf, type: string, required: true }
+      - { name: stage, type: string, required: false, description: "Collection stage (diagnostico/opcoes/negociacao/formalizacao)." }
+      - { name: status, type: string, required: false, description: "e.g. em_negociacao/acordo/promessa/optout." }
+    outputs:
+      - { path: saved, type: boolean }
+      - { path: stage, type: string }
+      - { path: status, type: string }

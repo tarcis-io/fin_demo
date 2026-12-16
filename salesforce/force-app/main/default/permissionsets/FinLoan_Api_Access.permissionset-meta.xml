@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>FinLoan API Access</label>
+    <description>Grants access to the FinLoan REST Apex classes. Assign to the Intercom Fin integration / Connected-App run-as user so it can call /services/apexrest/finloan/v1/*.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <classAccesses>
+        <apexClass>FinLoanRestV1</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>FinLoanService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>FinLoanMockCore</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>FinLoanApiException</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+</PermissionSet>

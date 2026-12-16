@@ -1,0 +1,63 @@
+---
+# Fin Messenger — COLLECTION entry point (inbound). As-code source of truth.
+#
+# NOTE on the single-agent reality: Fin is ONE agent per workspace, and the workspace already
+# has one live inbound workflow (fin-messenger.yaml, id 2242981) routing all inbound to the `fin`
+# block. The collection PROCEDURES are reached by the SAME Fin agent via their triggers — so in
+# the shared workspace you do NOT publish a second "everyone/web" inbound workflow (two would
+# conflict). This file is the collection-DEDICATED entry point: use it (a) in a workspace dedicated
+# to collection, or (b) as a distinct entry point / audience. Otherwise rely on procedure triggers.
+#
+# Inactivity caveats (same as the sales workflow): the API keeps only the single `inactivity_timer`
+# on round-trip (per-message `delay_in_minutes` is stripped); each follow-up needs `blocks:`
+# (`text:` alone is rejected); `handoff_to_salesforce_case` steps are rejected by `fin workflows upload`.
+targeting:
+  channels:
+  - web
+  audience: everyone
+paths:
+  welcome:
+  - type: chat_message
+    text: Olá! Aqui é a {{app.operator.name}}, assistente de regularização. Estou aqui para te
+      ajudar, de forma simples e sem complicação, a colocar seu contrato em dia. Como posso ajudar?
+  - type: reply_buttons
+    allow_text_input: true
+    on_text_input: path_1
+  path_1:
+  - type: fin
+    settings:
+      use_ai_answers: true
+      use_custom_answers: true
+      bot_mode: looping
+      confirm_resolution: false
+      pre_handover_answer: true
+      use_fin_inactivity_settings: false
+      inactivity_timer: 300
+      auto_close_with_answer: true
+      auto_close_no_answer: false
+      auto_close_no_question: true
+      auto_close_follow_up_messages:
+      - delay_in_minutes: 5
+        blocks:
+        - type: paragraph
+          text: Ainda está por aí? Quando quiser, seguimos com as opções para regularizar seu
+            contrato — sem compromisso.
+      - delay_in_minutes: 15
+        blocks:
+        - type: paragraph
+          text: Fico à disposição. Se preferir, podemos combinar uma data ou um parcelamento que
+            caiba no seu orçamento. É só me chamar.
+      csat_enabled_for_hard_resolution: false
+      csat_enabled_for_soft_resolution: false
+      use_csat_custom_message: false
+      follow_up_type: follow_up
+      email_follow_up_type: follow_up
+      fin_silent_when_cc_recipient: false
+      fin_reply_to_sender_only: false
+    on_no_answer: path_2
+  path_2:
+  - type: chat_message
+    text: Vou te encaminhar para um atendente humano para te ajudar com a negociação. É só um instante.
+path_titles:
+  welcome: Welcome
+trigger_type: inbound

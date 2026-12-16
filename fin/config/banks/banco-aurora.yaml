@@ -1,0 +1,50 @@
+# Demo bank #2 — proves portability: a different bank instantiated purely from config,
+# with NO changes to the procedures, the Apex REST contract, or the connector specs.
+
+bank_key: "banco-aurora"
+display_name: "Banco Aurora (demo)"
+
+render_tokens:
+  agent_name: "Aurora"
+  collection_agent_name: "Aurora Renegociação"
+
+branding:
+  fin_identity_name: "Aurora"
+  avatar_url: ""
+  tone: "professional"
+  locale: "pt-BR"
+
+channel: "fin_messenger"
+
+products:                                   # note: no 'saque' — this bank offers only margem + refin
+  - { key: "margem", label: "Empréstimo novo" }
+  - { key: "refin",  label: "Refinanciamento" }
+convenio: "SIAPE"                           # federal servants (vs INSS in the reference bank)
+
+mock_economics:
+  margem: { base_amount: 5000, term: 96, monthly_rate: 1.55 }
+  refin:  { base_amount: 3000, term: 96, monthly_rate: 1.50 }
+  saque:  { base_amount: 0,    term: 0,  monthly_rate: 0 }
+  refin_ladder_steps: 5
+
+backend:
+  salesforce_org_alias: "aurora-sf"         # placeholder — this bank would use its own org
+  apexrest_base: "/services/apexrest/finloan/v1"
+
+compliance:
+  channel_scope_line: "Este canal é exclusivo para contratação de crédito consignado SIAPE."
+  disclosures:
+    - "Crédito sujeito a análise e à disponibilidade de margem consignável."
+
+escalation:
+  human_team: "Central Aurora"
+  hard_triggers: [portabilidade, reclamacao, regulatorio, juridico, fraude, risco_de_vida]
+
+collection:
+  settlement_discount_pct: [20, 40]
+  acordo_ladder_steps: 4
+  acordo_parcelas: [3, 6, 9, 12]
+  compliance:
+    cdc_line: "Cobrança respeitosa: nunca expor, ameaçar ou constranger (CDC art. 42 e 71); sempre dispostos a negociar."
+    avoid_terms: ["dívida"]
+  hardship_escalation_team: "Central Aurora"

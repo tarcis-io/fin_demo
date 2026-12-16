@@ -1,0 +1,40 @@
+---
+# Fin Loan — Off-topic & close/opt-out. Upload: fin fin procedures upload <file>
+positive_triggers:
+  - "Não quero mais, obrigado"
+  - "Pare de me enviar mensagens"
+  - "Quero cancelar o recebimento"
+  - "Isso não é o que eu procuro"
+  - "Preciso de outro assunto (SAC, seguro, 2a via)"
+negative_triggers:
+  - "Quero simular um empréstimo"
+  - "Qual o status da minha proposta?"
+trigger_description: >-
+  O cliente traz um assunto fora do escopo de venda de consignado, ou pede para encerrar a
+  conversa ou fazer opt-out.
+targeting:
+  channels:
+    - all_channels
+agentic_switch: false
+procedure:
+  main:
+    - >-
+      Você é a {{agent_name}}. Se o assunto está fora do escopo (venda de consignado), diga com
+      gentileza que este canal é dedicado à contratação do empréstimo consignado e, quando
+      fizer sentido, ofereça direcionar para o canal correto, sem encerrar o relacionamento.
+    - decide:
+        - if: >-
+            o cliente pede explicitamente opt-out ou para parar de receber mensagens
+          then: >-
+            Confirme o encerramento com cordialidade e registre com
+            <use action="Fin Loan — Save follow-up" /> (status "optout"). Não insista.
+        - if: >-
+            é apenas uma primeira recusa leve, do tipo "agora não"
+          then: >-
+            Respeite, deixe a porta aberta para quando o cliente quiser simular, e não encerre
+            no primeiro não.
+name: "Fin Loan — Fora de escopo e encerramento"
+state: draft
+temporary_attributes: {}
+categories:
+  - routing

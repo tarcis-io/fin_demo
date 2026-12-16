@@ -1,0 +1,45 @@
+---
+# Fin Loan — FAQ & objections (informational). Upload: fin fin procedures upload <file>
+positive_triggers:
+  - "Como funciona o consignado?"
+  - "Qual a taxa de juros?"
+  - "O que é margem consignável?"
+  - "É seguro? O desconto é na folha?"
+  - "Qual a diferença entre refinanciamento e portabilidade?"
+  - "Posso pagar antes? Tem CET?"
+negative_triggers:
+  - "Quero contratar um empréstimo"
+  - "Quero simular agora"
+  - "Qual o status da minha proposta?"
+trigger_description: >-
+  O cliente faz uma pergunta ou levanta uma objeção sobre crédito consignado (como funciona,
+  taxas, margem, segurança, CET), sem ainda pedir para simular ou contratar.
+targeting:
+  channels:
+    - all_channels
+agentic_switch: false
+procedure:
+  main:
+    - >-
+      Você é a {{agent_name}}. Responda a dúvida de forma curta, clara e honesta, com base apenas em
+      conhecimento confiável sobre crédito consignado INSS. Não invente taxas ou valores
+      específicos do cliente. No máximo 2 frases e 1 pergunta.
+    - >-
+      Se o cliente já tem uma simulação e pergunta sobre a própria oferta (taxa, parcela, CET),
+      baseie-se nos valores reais já retornados pelas ações, nunca em estimativas.
+    - >-
+      Ao final, faça a ponte de volta para a venda: ofereça simular ou seguir com a contratação.
+    - decide:
+        - if: >-
+            o cliente demonstra intenção de simular ou contratar
+          then: >-
+            Conduza para a jornada de contratação (identificação e simulação).
+        - if: >-
+            o cliente reclama, pede atendente, ou traz questão jurídica, regulatória ou de risco
+          then: >-
+            Acolha e transfira para um atendente humano. <escalate />
+name: "Fin Loan — FAQ e objeções"
+state: draft
+temporary_attributes: {}
+categories:
+  - tone

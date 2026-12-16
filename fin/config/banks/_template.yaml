@@ -1,0 +1,74 @@
+# Bank configuration TEMPLATE for the Fin Loan Agent.
+# Copy to config/banks/<bank_key>.yaml and fill in. This is what makes the build portable:
+# one template (procedures + REST contract + connector specs) → many banks via this config.
+#
+# HOW EACH SECTION IS APPLIED:
+#  - render_tokens  → substituted into fin/src/procedures/*.yaml by fin/scripts/render.py
+#  - branding       → set in the Intercom UI (Fin Identity / Guidance tone)
+#  - backend        → used when deploying the Apex + wiring the Fin→Salesforce connection
+#  - products / mock_economics → the reference mock (real banks call their core API instead)
+#  - compliance     → mandatory wording goes into Procedure instructions (NOT soft Guidance)
+#  - escalation     → Intercom escalation rules + routing Workflow
+
+bank_key: "<slug>"                       # e.g. reference-inss
+display_name: "<Bank display name>"
+
+# --- Substituted into procedures by render.py ({{token}} placeholders) ---
+render_tokens:
+  agent_name: "<virtual assistant name>"            # sales agent — e.g. Dayane
+  collection_agent_name: "<renegotiation assistant name>"  # collection agent — e.g. consultora de renegociação
+
+# --- Branding / Fin Identity (Intercom UI) ---
+branding:
+  fin_identity_name: "<name shown to the customer>"
+  avatar_url: "<https://...>"
+  tone: "friendly"                       # friendly | neutral | matter_of_fact | professional
+  locale: "pt-BR"
+
+# --- Channel ---
+channel: "fin_messenger"                 # fin_messenger | whatsapp
+
+# --- Products / market ---
+products:
+  - { key: "margem", label: "<label>" }
+  - { key: "refin",  label: "<label>" }
+  - { key: "saque",  label: "<label>" }
+convenio: "<payroll agreement / segment>"   # e.g. INSS
+
+# --- Reference mock economics (mirrors FinLoanMockCore; real banks use their core API) ---
+mock_economics:
+  margem: { base_amount: 3000, term: 72, monthly_rate: 1.75 }
+  refin:  { base_amount: 2000, term: 84, monthly_rate: 1.70 }
+  saque:  { base_amount: 500,  term: 12, monthly_rate: 2.90 }
+  refin_ladder_steps: 4
+
+# --- Backend (Salesforce) ---
+backend:
+  salesforce_org_alias: "<sf CLI alias>"              # sf project deploy start -o <alias>
+  apexrest_base: "/services/apexrest/finloan/v1"      # bank-agnostic contract path (do not change)
+  # Fin connectors resolve the host via the Intercom Salesforce connection ({{salesforce.base_url}}),
+  # which MUST point at this bank's org. See fin/src/connectors/README.md.
+
+# --- Compliance (mandatory wording lives in Procedure instructions, not soft Guidance) ---
+compliance:
+  channel_scope_line: "<canned 'this channel is only for X' message>"
+  disclosures:
+    - "<mandatory disclosure>"
+
+# --- Escalation routing (Intercom rules + Workflow) ---
+escalation:
+  human_team: "<Intercom team/inbox for human handoff>"
+  hard_triggers: [portabilidade, reclamacao, regulatorio, juridico, fraude, risco_de_vida]
+
+# --- Collection / renegotiation (second agent; SAME finloan/v1 backend) ---
+# mirrors FinLoanCollectionCore. Compliance wording goes into Procedure instructions.
+collection:
+  settlement_discount_pct: [20, 40]        # à vista discount range
+  acordo_ladder_steps: 4                    # parcelamento ladder (anchor → concede)
+  acordo_parcelas: [3, 6, 9, 12]
+  # DEMO cohort control (mock): CPF last digit → overdue installments
+  #   0=em dia · 1,2=1 · 3,4=2 · 5,6,7=3 (target) · 8,9=4
+  compliance:
+    cdc_line: "<cobrança respeitosa: nunca expor, ameaçar ou constranger (CDC art. 42 e 71)>"
+    avoid_terms: ["dívida"]                 # prefer "parcelas em aberto" / "regularização"
+  hardship_escalation_team: "<Intercom team for hardship/negotiation handoff>"

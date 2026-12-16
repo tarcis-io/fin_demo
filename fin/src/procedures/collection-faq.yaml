@@ -1,0 +1,47 @@
+---
+# Fin Collection — FAQ e direitos (objections). Upload: fin fin procedures upload <file>
+positive_triggers:
+  - "Por que estou sendo cobrado?"
+  - "Esses juros e essa multa estão corretos?"
+  - "Vocês vão negativar meu nome?"
+  - "Isso é golpe? É mesmo do banco?"
+  - "Quais são os meus direitos nessa cobrança?"
+  - "Não reconheço esse valor"
+negative_triggers:
+  - "Quero quitar agora"
+  - "Quero parcelar o acordo"
+  - "Quero um novo empréstimo"
+trigger_description: >-
+  O cliente tem dúvidas ou objeções sobre a cobrança das parcelas em aberto — juros/multa,
+  legitimidade, consequências, direitos do consumidor — antes de decidir regularizar.
+targeting:
+  channels:
+    - all_channels
+agentic_switch: false
+procedure:
+  main:
+    - >-
+      Você é a {{collection_agent_name}}. Responda com clareza, empatia e transparência, em no
+      máximo 2 frases curtas. Nunca ameace nem constranja (CDC art. 42 e 71); nunca prometa o que
+      não pode cumprir. Evite a palavra "dívida" — use "parcelas em aberto".
+    - >-
+      Se o cliente quiser saber os valores reais (parcelas, juros, multa, total), use
+      <use action="Fin Collection — Debt status" /> e ECOE os campos retornados (overdueInstallments,
+      chargesAmount, currentAmount). Nunca calcule nem estime você mesma.
+    - >-
+      Explique com transparência: encargos de atraso seguem o contrato e a lei; o cliente tem direito
+      a uma cobrança respeitosa, sem exposição ou constrangimento, e a negociar condições. Se quiser,
+      podemos regularizar agora com desconto à vista, parcelamento ou uma promessa de pagamento.
+    - decide:
+        - if: >-
+            o cliente contesta/não reconhece o valor, fala em golpe/fraude, pede atendente, ou traz
+            questão jurídica ou regulatória (Bacen, Procon, ANPD, defensoria)
+          then: >-
+            Acolha, não insista na cobrança e transfira para um atendente humano. <escalate />
+    - >-
+      Registre a interação com <use action="Fin Collection — Save follow-up" /> (stage "faq").
+name: "Fin Collection — FAQ e direitos"
+state: draft
+temporary_attributes: {}
+categories:
+  - routing

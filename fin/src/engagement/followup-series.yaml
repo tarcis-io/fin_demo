@@ -1,0 +1,22 @@
+# Fin Loan — Follow-up Series (Phase 5, the "régua"). Repo SPEC; build in Intercom
+# (Outbound → Series). Mirrors Dayane's time-based re-engagement.
+# State source: the "Fin Loan — Save follow-up" connector persists {stage, status}; the Series
+# targets customers by saved stage who went quiet, within the channel's messaging window.
+
+series:
+  name: "Fin Loan — Re-engagement régua"
+  audience: "open journey (status = ativo), not opted out"
+  stop_conditions:
+    - "status = optout      # opt-out stops the régua immediately"
+    - "status = convertido  # conversion stops the régua"
+  steps:
+    - { stage: "entrada/CPF",     wait: "1 day",  message: "Oi! Quer que eu simule rapidinho seu empréstimo consignado? É só me passar seu CPF." }
+    - { stage: "simulacao",       wait: "1 day",  message: "Suas ofertas ainda estão disponíveis. Quer seguir com a contratação?" }
+    - { stage: "dados_bancarios", wait: "2 days", message: "Faltam só seus dados bancários para concluir. Posso te ajudar agora?" }
+    - { stage: "formalizacao",    wait: "2 days", message: "Seu link de assinatura está pronto e é rápido. Quer que eu reenvie?" }
+    - { stage: "anuencia",        wait: "3 days", message: "Vamos finalizar? Posso te orientar na anuência para liberar o crédito." }
+
+notes:
+  - "WhatsApp: maps to Utility templates (24h window) + the reactive window (Dayane's MC régua)."
+  - "Fin Messenger (this project's channel): use Outbound/Series. Channel per config/banks/<bank>.yaml."
+  - "When the customer replies, the matching Procedure (status-check / credit-sales) resumes from the saved stage."

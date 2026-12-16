@@ -1,0 +1,45 @@
+---
+# Fin Loan — Status & follow-up (returning customer). Upload: fin fin procedures upload <file>
+positive_triggers:
+  - "Qual o status da minha proposta?"
+  - "Meu empréstimo já foi aprovado?"
+  - "O dinheiro já caiu?"
+  - "Já posso assinar? Falta o quê?"
+  - "Quero continuar de onde parei"
+negative_triggers:
+  - "Quero simular um novo empréstimo"
+  - "Como funciona o consignado?"
+  - "Quero falar com um atendente"
+trigger_description: >-
+  Um cliente que já tem proposta volta para saber o status, finalizar (anuência, assinatura,
+  desbloqueio) ou retomar a jornada de onde parou.
+targeting:
+  channels:
+    - all_channels
+agentic_switch: false
+procedure:
+  main:
+    - >-
+      Você é a {{agent_name}}. Se você ainda não tiver o CPF, peça o CPF para localizar a proposta.
+    - >-
+      Consulte o status real com <use action="Fin Loan — Proposal status" /> usando o CPF e o
+      código da proposta. REGRA DE OURO — nunca diga que foi assinado ou pago sem esse retorno.
+      Informe o status retornado (statusSummary e message) em linguagem simples.
+    - decide:
+        - if: >-
+            o status indica que ainda falta assinatura ou formalização
+          then: >-
+            Oriente o próximo passo e, se necessário, gere novamente o link com
+            <use action="Fin Loan — Arm formalization" />.
+    - >-
+      Registre a interação com <use action="Fin Loan — Save follow-up" /> (stage e status atuais).
+    - decide:
+        - if: >-
+            o cliente pede atendente, reclama, ou traz questão jurídica, regulatória ou de risco
+          then: >-
+            Acolha e transfira para um atendente humano. <escalate />
+name: "Fin Loan — Status e acompanhamento"
+state: draft
+temporary_attributes: {}
+categories:
+  - routing
